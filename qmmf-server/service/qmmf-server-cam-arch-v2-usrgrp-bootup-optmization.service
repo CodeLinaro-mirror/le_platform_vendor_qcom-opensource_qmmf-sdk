@@ -42,6 +42,8 @@ User=qmmfsvr
 Group=qmmfsvr
 Restart=always
 LimitNOFILE=65535
+CPUShares=2048
+Nice=-5
 EnvironmentFile=/etc/qmmf-server-env
 ExecStart=/usr/bin/qmmf-server
 
