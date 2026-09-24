@@ -13,8 +13,9 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  *
- * Changes from Qualcomm Innovation Center, Inc. are provided under the following license:
- * Copyright (c) 2023 Qualcomm Innovation Center, Inc. All rights reserved.
+ * Changes from Qualcomm Technologies, Inc. and/or its subsidiaries are
+ * provided under the following license:
+ * Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
  * SPDX-License-Identifier: BSD-3-Clause-Clear
  */
 
@@ -761,7 +762,7 @@ status_t CameraMetadata::getTagFromName(const char *name,
         for (candidateTag = tagBegin; candidateTag < tagEnd; ++candidateTag) {
             const char *tagName = get_camera_metadata_tag_name(candidateTag);
 
-            if (strcmp(nameTagName, tagName) == 0) {
+            if ((tagName != NULL) && (strcmp(nameTagName, tagName) == 0)) {
                 QMMF_VERBOSE("%s: Found matched tag '%s' (%d)",
                       __FUNCTION__, tagName, candidateTag);
                 break;
