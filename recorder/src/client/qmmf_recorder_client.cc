@@ -64,6 +64,8 @@
 #define LOG_TAG "RecorderClient"
 
 #include <type_traits>
+#include <chrono>
+#include <thread>
 #include <map>
 #include <fcntl.h>
 #include <dirent.h>
@@ -188,8 +190,36 @@ status_t RecorderClient::Connect(const RecorderCb& cb) {
   sp<IBinder> service_handle;
   sp<IServiceManager> service_manager = defaultServiceManager();
 
-  service_handle = service_manager->
-      getService(String16(QMMF_RECORDER_SERVICE_NAME));
+  // Observe service readiness promptly while retaining the five-second timeout.
+  // getService() sleeps one second between retries, which can leave the client
+  // idle for up to a second after the service has been published.
+  const String16 service_name(QMMF_RECORDER_SERVICE_NAME);
+  const auto discovery_start = std::chrono::steady_clock::now();
+  const auto discovery_deadline = discovery_start + std::chrono::seconds(5);
+  bool waiting_logged = false;
+  for (;;) {
+    service_handle = service_manager->checkService(service_name);
+    if (service_handle != nullptr) {
+      break;
+    }
+    if (!waiting_logged) {
+      QMMF_INFO("%s: Waiting for %s; retry every 10 ms for up to 5 seconds",
+          __func__, QMMF_RECORDER_SERVICE_NAME);
+      waiting_logged = true;
+    }
+    const auto now = std::chrono::steady_clock::now();
+    if (now >= discovery_deadline) {
+      break;
+    }
+    const auto next_retry = now + std::chrono::milliseconds(10);
+    std::this_thread::sleep_until(next_retry < discovery_deadline ?
+        next_retry : discovery_deadline);
+  }
+  const auto discovery_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
+      std::chrono::steady_clock::now() - discovery_start).count();
+  QMMF_INFO("%s: Recorder service discovery %s after %lld ms",
+      __func__, service_handle != nullptr ? "ready" : "timed out",
+      static_cast<long long>(discovery_ms));
   if (service_handle.get() == nullptr) {
     QMMF_ERROR("%s Can't get (%s) service", __func__,
         QMMF_RECORDER_SERVICE_NAME);
