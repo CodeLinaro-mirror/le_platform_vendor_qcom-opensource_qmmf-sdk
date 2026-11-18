@@ -885,6 +885,22 @@ int32_t Camera3Stream::PopulateBufferMeta(BufferMeta &info,
       info.planes[1].size = stride * (scanline / 2);
       info.planes[1].offset = info.planes[0].size;
       break;
+    case HAL_PIXEL_FORMAT_YCBCR_P010:
+      info.format = BufferFormat::kP010HEIF;
+      info.n_planes = 2;
+      info.planes[0].width = width;
+      info.planes[0].height = height;
+      info.planes[0].stride = stride;
+      info.planes[0].scanline = scanline;
+      info.planes[0].size = MMM_COLOR_FMT_ALIGN((stride * scanline), 4096);
+      info.planes[0].offset = 0;
+      info.planes[1].width = width;
+      info.planes[1].height = height / 2;
+      info.planes[1].stride = stride;
+      info.planes[1].scanline = scanline / 2;
+      info.planes[1].size = MMM_COLOR_FMT_ALIGN((stride * scanline / 2), 4096);
+      info.planes[1].offset = info.planes[0].offset + info.planes[0].size;
+      break;
     default:
       QMMF_ERROR("%s: Unsupported format: %d\n", __func__,
                  handle->GetFormat());
@@ -964,7 +980,7 @@ void Camera3Stream::ReturnBufferToClient(const camera3_stream_buffer &buffer,
     QMMF_WARN("%s: Got buffer(%p) from stream(%d), frame_number(%u) and "
         " ts(%lld) ts_soe(%lld) ts_eoe(%lld) ts_sof(%lld) ts_eof(%lld) "
         " ts_hal(%lld) ts_qmf(%lld) td_exp(%lld) ts_aux(%lld) td_aux(%lld)"
-        " with error status!", 
+        " with error status!",
         __func__, b.handle, b.stream_id, b.frame_number, b.timestamp,
         b.ts_soe, b.ts_eoe, b.ts_sof, b.ts_eof, b.ts_hal, b.ts_qmf,
         b.td_exp, b.ts_aux, b.td_aux);

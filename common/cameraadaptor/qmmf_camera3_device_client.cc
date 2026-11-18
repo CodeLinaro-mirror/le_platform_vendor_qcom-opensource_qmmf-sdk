@@ -552,8 +552,9 @@ int32_t Camera3DeviceClient::ConfigureStreamsLocked(
 
   if (super_frames_ > 1) {
     uint32_t tag = 0;
-    uint8_t val = 1;
     int32_t res;
+    int tagType = -1;
+
     const std::shared_ptr<VendorTagDescriptor> vTags =
         ::camera::VendorTagDescriptor::getGlobalVendorTagDescriptor();
 
@@ -564,7 +565,18 @@ int32_t Camera3DeviceClient::ConfigureStreamsLocked(
         vTags.get(), &tag);
 
     if (tag > 0) {
-      res = session_metadata_.update(tag, &val, 1);
+      tagType = get_camera_metadata_tag_type(tag);
+
+      if (tagType == ::TYPE_INT32) {
+        int32_t val = 1;
+        res = session_metadata_.update(tag, &val, 1);
+      } else if (tagType == ::TYPE_BYTE) {
+        uint8_t val = 1;
+        res = session_metadata_.update(tag, &val, 1);
+      } else {
+        QMMF_ERROR("%s: super buffer enable tag type: %d not support", __func__,tagType);
+        return -EINVAL;
+      }
       if (res != 0) {
         QMMF_ERROR("%s: super buffer enable tag update failed", __func__);
         return -EINVAL;
@@ -1252,7 +1264,7 @@ void Camera3DeviceClient::HandleCaptureResult(
   }
 
   CameraMetadata::getTagFromName("org.quic.camera.monotimer.reftimestamp",
-                  vTags.get(), &tag);
+                vTags.get(), &tag);
   res = find_camera_metadata_ro_entry(result->result, tag, &entry);
   if ((0 == res) && (entry.count > 0)) {
     ts_ref = entry.data.i64[0];
